@@ -22,13 +22,17 @@ int main() {
         return -1; // remember, whoever makes it frees it, and whoever errors prints, so we assume the error has already printed if we got here, so we can just exit
     }
 
-    struct precomputed_allowlist* allow_list_struct = NULL;
-    allow_list_struct = precompute_allowlist(IPv4_allow_list, allow_list_struct);
+    precomputed_allowlist allow_list_struct = { 0 };
+    if (precompute_allowlist(IPv4_allow_list, &allow_list_struct) == NULL) {
+        printf("[main] Failed to prepare the allowlist\n");
+        return -1;
+    };
 
     while (true) {
         raw_packet received_packet = (raw_packet){ 0 }; // make an instance of the raw packet struct
 
-        if (recv_packet(in_socket, &received_packet) < 0) { // call the function that receives a packet, which is written to the received_packet pointer that we pass in (using & to make pointer from value)
+        if (recv_packet(in_socket, &received_packet) != 200) { // call the function that receives a packet, which is written to the received_packet pointer that we pass in (using & to make pointer from value)
+            // transmit error code
             continue; // the return value should be 0 for success, and -1 for error. if we error we've already consumed the packet, so we can just go again (unless malloc failed in which we just... try again?)
         }
 
@@ -39,7 +43,10 @@ int main() {
             received_packet.length
         );
 
-
+        if (parse_sip_packet(received_packet) != 200) {
+            // transmit error code
+            continue;
+        };
 
         // there will eventually be a return call in here to exit, but not here rn, TODO
 
