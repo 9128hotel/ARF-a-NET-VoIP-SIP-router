@@ -58,9 +58,14 @@ int recv_packet(int sockfd, raw_packet* received_packet) {
             (struct sockaddr *)&source_ip_addr, // where to put the senders IP address
             &source_ip_addr_len // how long that IP address is (specifically passing the address of the size variable, turning a value into a pointer using "&"
         );
-    } while (len < 0 && errno == EINTR);
+    } while (len < 0 && errno == EINTR && !program_stop_requested);
 
     if (len < 0) {
+        if (program_stop_requested && errno == EINTR) {
+            puts("[recv_packet] Backing out.");
+            free(packet_data);
+            return -2;
+        }
         perror("[recv_packet: ERROR] Failed to receive a packet properly");
         free(packet_data);
         return -1;
